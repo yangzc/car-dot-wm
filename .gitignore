@@ -1,0 +1,9 @@
+.gradle/
+.idea/
+*.iml
+.DS_Store
+**/build/
+local.properties
+keystore.properties
+signing/
+/legacy/adb/

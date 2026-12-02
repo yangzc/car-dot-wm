@@ -1,0 +1,4 @@
+<resources>
+    <string name="app_name">车机小圆点 · 大屏版</string>
+    <string name="version_badge">"WM  /  %1$s"</string>
+</resources>

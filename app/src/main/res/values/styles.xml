@@ -1,0 +1,12 @@
+<resources>
+    <style name="CarTheme" parent="android:style/Theme.Material.NoActionBar">
+        <item name="android:fontFamily">sans</item>
+        <item name="android:colorAccent">#80E0C5</item>
+        <item name="android:windowBackground">#101820</item>
+        <item name="android:colorBackground">#101820</item>
+        <item name="android:windowLightStatusBar">false</item>
+        <item name="android:statusBarColor">#101820</item>
+        <item name="android:navigationBarColor">#101820</item>
+        <item name="android:windowActionModeOverlay">true</item>
+    </style>
+</resources>
