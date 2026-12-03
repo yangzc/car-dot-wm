@@ -8,6 +8,7 @@ import android.os.*;
 import android.provider.Settings;
 import android.view.*;
 import android.widget.*;
+import dev.local.cardot.adb.AdbDiagnostics;
 import dev.local.cardot.adb.RemoteAdb;
 import java.util.*;
 
@@ -17,7 +18,11 @@ public class MainActivity extends Activity {
     private LinkedHashSet<String> pending;
     private TextView remoteAdbResult;
     private TextView remoteAdbButton;
+    private TextView checkAdbButton;
     private boolean startingRemoteAdb;
+    private boolean checkingAdb;
+    private boolean autoDiagnosticPending;
+    private boolean allowUnauthenticated;
     private String remoteAdbMessage = "Wi-Fi · TCP 5555";
 
     @Override
@@ -67,6 +72,8 @@ public class MainActivity extends Activity {
         setContentView(scroll);
         if (page.equals("apps"))
             picker();
+        else if (page.equals("adb"))
+            adbPage();
         else
             dashboard();
     }
@@ -123,7 +130,12 @@ public class MainActivity extends Activity {
                     page = "apps";
                     render();
                 }), 0);
-        Ui.weighted(shortcuts, remoteAdbCard(), 20);
+        Ui.weighted(shortcuts,
+                shortcut("远程 ADB", "开启调试 · 环境自检", "进入设置  →", () -> {
+                    page = "adb";
+                    autoDiagnosticPending = true;
+                    render();
+                }), 20);
         body.addView(shortcuts);
         Ui.gap(body, 30);
 
@@ -276,37 +288,102 @@ public class MainActivity extends Activity {
         }
     }
 
-    private LinearLayout remoteAdbCard() {
-        LinearLayout card = Ui.card(this);
-        card.addView(Ui.text(this, "远程 ADB", 32, Ui.TEXT, true));
-        Ui.gap(card, 12);
+    private void adbPage() {
+        heading("REMOTE ADB    /    调试管理", "远程 ADB", "查看连接信息、开启调试端口，或检查设备是否具备开启条件。");
+        LinearLayout nav = Ui.row(this);
+        Ui.weighted(nav, Ui.button(this, "←  返回", false, () -> {
+            page = "home";
+            render();
+        }), 0);
+        Ui.weighted(nav, Ui.button(this, "刷新状态", false, this::checkEnvironment), 12);
+        body.addView(nav);
+        Ui.gap(body, 26);
+
+        LinearLayout status = Ui.card(this);
+        status.addView(Ui.text(this, "连接信息", 30, Ui.TEXT, true));
+        Ui.gap(status, 14);
         remoteAdbResult = Ui.text(this, remoteAdbMessage, 23, Ui.MUTED, false);
         remoteAdbResult.setTextIsSelectable(true);
-        card.addView(remoteAdbResult);
-        Ui.gap(card, 24);
-        remoteAdbButton = Ui.button(this, "开启远程 ADB", true, this::startRemoteAdb);
-        remoteAdbButton.setEnabled(!startingRemoteAdb);
-        card.addView(remoteAdbButton);
-        return card;
+        status.addView(remoteAdbResult);
+        Ui.gap(status, 14);
+        status.addView(Ui.text(this,
+                "自检会列出系统属性、su 权限、SELinux 上下文与端口状态。",
+                20, Ui.MUTED, false));
+        body.addView(status);
+        Ui.gap(body, 24);
+
+        LinearLayout control = Ui.card(this);
+        control.addView(Ui.text(this, "开启选项", 30, Ui.TEXT, true));
+        Ui.gap(control, 12);
+        control.addView(Ui.text(this, "仅在可信网络开启；无密钥认证意味着同网段设备可直接连接。",
+                22, Ui.MUTED, false));
+        Ui.gap(control, 16);
+        CheckBox insecure = new CheckBox(this);
+        insecure.setText("允许无密钥认证（仅可信网络）");
+        insecure.setTextSize(21 * AppPreferences.scale(this));
+        insecure.setTextColor(Ui.MUTED);
+        insecure.setButtonTintList(android.content.res.ColorStateList.valueOf(Ui.MINT));
+        insecure.setMinHeight(Ui.px(this, 72));
+        insecure.setChecked(allowUnauthenticated);
+        insecure.setOnCheckedChangeListener((b, on) -> allowUnauthenticated = on);
+        control.addView(insecure);
+        Ui.gap(control, 14);
+
+        LinearLayout actions = Ui.row(this);
+        Ui.weighted(actions, Ui.button(this, "开启远程 ADB", true, this::startRemoteAdb), 0);
+        Ui.weighted(actions, Ui.button(this, "环境自检", false, this::checkEnvironment), 12);
+        control.addView(actions);
+        remoteAdbButton = (TextView) actions.getChildAt(0);
+        checkAdbButton = (TextView) actions.getChildAt(1);
+        boolean busy = startingRemoteAdb || checkingAdb;
+        remoteAdbButton.setEnabled(!busy);
+        checkAdbButton.setEnabled(!busy);
+        body.addView(control);
+
+        Ui.gap(body, 28);
+        body.addView(Ui.text(this,
+                "连接命令：adb connect <车机 IP>:5555", 20, Ui.MUTED, false));
+
+        if (autoDiagnosticPending) {
+            autoDiagnosticPending = false;
+            checkEnvironment();
+        }
     }
 
     private void startRemoteAdb() {
-        if (startingRemoteAdb)
+        if (startingRemoteAdb || checkingAdb)
             return;
         startingRemoteAdb = true;
         remoteAdbButton.setEnabled(false);
+        checkAdbButton.setEnabled(false);
         remoteAdbMessage = "正在请求开启…";
         remoteAdbResult.setText(remoteAdbMessage);
+        final boolean insecure = allowUnauthenticated;
         new Thread(() -> {
-            String message = RemoteAdb.enable(getApplicationContext());
+            String message = RemoteAdb.enable(getApplicationContext(), insecure);
             runOnUiThread(() -> {
                 startingRemoteAdb = false;
                 remoteAdbMessage = message;
-                if (!isDestroyed()) {
-                    remoteAdbResult.setText(message);
-                    remoteAdbButton.setEnabled(true);
-                }
+                if (!isDestroyed()) render();
             });
         }, "cardot-enable-adb").start();
+    }
+
+    private void checkEnvironment() {
+        if (startingRemoteAdb || checkingAdb)
+            return;
+        checkingAdb = true;
+        if (remoteAdbButton != null) remoteAdbButton.setEnabled(false);
+        if (checkAdbButton != null) checkAdbButton.setEnabled(false);
+        remoteAdbMessage = "正在读取设备环境…";
+        remoteAdbResult.setText(remoteAdbMessage);
+        new Thread(() -> {
+            String report = AdbDiagnostics.report();
+            runOnUiThread(() -> {
+                checkingAdb = false;
+                remoteAdbMessage = report;
+                if (!isDestroyed()) render();
+            });
+        }, "cardot-diagnose-adb").start();
     }
 }

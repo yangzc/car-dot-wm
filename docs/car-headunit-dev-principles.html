@@ -1,0 +1,164 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>车机应用开发原则 · 基于 car-dot 实践</title>
+<style>
+:root{
+  --bg:#0f171e; --card:#182631; --card2:#1e303d; --line:#2c4351;
+  --text:#edf5f6; --muted:#a9bfc9; --dim:#7e98a5;
+  --mint:#80e0c5; --amber:#f0c987; --red:#f09a94; --blue:#8fc4e8;
+}
+*{box-sizing:border-box;margin:0;padding:0}
+body{background:var(--bg);color:var(--text);font-family:-apple-system,BlinkMacSystemFont,"PingFang SC","Microsoft YaHei",sans-serif;line-height:1.65;-webkit-font-smoothing:antialiased}
+.wrap{max-width:1080px;margin:0 auto;padding:48px 40px 80px}
+header{border-bottom:1px solid var(--line);padding-bottom:32px;margin-bottom:36px}
+.eyebrow{color:var(--mint);font-size:13px;letter-spacing:2px;font-weight:600;margin-bottom:14px}
+h1{font-size:38px;line-height:1.25;letter-spacing:-.5px;margin-bottom:14px}
+.lede{color:var(--muted);font-size:16px;max-width:820px}
+.meta{margin-top:18px;color:var(--dim);font-size:12px}
+h2{font-size:23px;margin:44px 0 8px;padding-left:14px;border-left:3px solid var(--mint)}
+h2 .en{color:var(--dim);font-size:13px;font-weight:400;margin-left:10px;letter-spacing:1px}
+.sec-note{color:var(--muted);font-size:14px;margin:0 0 20px 17px}
+.chain{display:grid;grid-template-columns:repeat(4,1fr);gap:12px;margin:22px 0}
+.chain .step{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:18px 16px;position:relative}
+.chain .step:not(:last-child):after{content:"→";position:absolute;right:-13px;top:50%;transform:translateY(-50%);color:var(--mint);font-size:18px;z-index:2}
+.chain .n{color:var(--mint);font-size:12px;font-weight:600;letter-spacing:1px}
+.chain .t{font-size:16px;font-weight:600;margin:8px 0 6px}
+.chain .d{color:var(--muted);font-size:13px;line-height:1.55}
+.calc{background:var(--card2);border:1px solid var(--line);border-radius:12px;padding:18px 22px;margin-top:16px;font-size:14px;color:var(--muted)}
+.calc b{color:var(--amber);font-weight:600}
+.grid{display:grid;grid-template-columns:repeat(2,1fr);gap:16px;margin-top:20px}
+.pr{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:22px 22px 20px}
+.pr .id{display:inline-flex;align-items:center;justify-content:center;width:28px;height:28px;border-radius:8px;background:var(--mint);color:var(--bg);font-size:14px;font-weight:700;margin-bottom:12px}
+.pr h3{font-size:18px;margin-bottom:8px;line-height:1.4}
+.pr .why{color:var(--muted);font-size:14px;margin-bottom:12px}
+.pr .ev{background:var(--bg);border-radius:8px;padding:11px 13px;font-size:12.5px;color:var(--dim);border:1px solid var(--line)}
+.pr .ev b{color:var(--blue);font-weight:600}
+.pr .ev code{font-family:ui-monospace,SFMono-Regular,Menlo,monospace;color:var(--mint);font-size:12px}
+.trade{background:var(--card);border:1px solid var(--line);border-left:3px solid var(--amber);border-radius:10px;padding:16px 20px;margin-bottom:12px;font-size:14px;color:var(--muted)}
+.trade b{color:var(--amber);font-weight:600}
+.trade .for{color:var(--text);font-weight:600;display:block;margin-bottom:4px}
+.check{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:8px 22px;margin-top:20px}
+.check div{display:flex;gap:14px;padding:14px 0;border-bottom:1px solid var(--line);font-size:14px;align-items:flex-start}
+.check div:last-child{border-bottom:0}
+.check .box{flex:0 0 18px;height:18px;border:1.5px solid var(--mint);border-radius:4px;margin-top:2px}
+.check code{font-family:ui-monospace,SFMono-Regular,Menlo,monospace;color:var(--mint);font-size:13px}
+footer{margin-top:52px;padding-top:22px;border-top:1px solid var(--line);color:var(--dim);font-size:12px;line-height:1.8}
+@media(max-width:760px){.wrap{padding:28px 20px 60px}h1{font-size:28px}.grid,.chain{grid-template-columns:1fr}.chain .step:after{content:none!important}}
+</style>
+</head>
+<body>
+<div class="wrap">
+<header>
+  <div class="eyebrow">CAR HEAD UNIT · ENGINEERING NOTES</div>
+  <h1>车机应用开发原则</h1>
+  <p class="lede">基于 car-dot 项目在真实车机（j6headunit / Android 10）与手机（ALN-AL80 / Android 12）上的对照实测。核心命题：车机 UI 的尺度基准来自<strong>观看距离</strong>，不是屏幕像素，也不是手机交互习惯。</p>
+  <p class="meta">数据口径：代码参数引自 car-dot 源码（2026-12-02）；观看距离为人因工程典型值；视角倍数为按字高与距离估算。检索与整理日期：2026-12-02。</p>
+</header>
+
+<h2>一、先解释现象：为什么车机正常，手机上字很大<span class="en">ROOT CAUSE</span></h2>
+<p class="sec-note">这不是 bug，是设计基准与使用场景的错配。</p>
+<div class="chain">
+  <div class="step"><div class="n">01 · 基准</div><div class="t">为远距离定字号</div><div class="d">标题 46sp、按钮 27sp、正文 23sp，按 60–80cm 观看距离调校。</div></div>
+  <div class="step"><div class="n">02 · 单位</div><div class="t">sp 锁定物理尺寸</div><div class="d">sp 随 density 换算，同一 sp 值在不同屏幕上物理高度基本一致。</div></div>
+  <div class="step"><div class="n">03 · 变量</div><div class="t">观看距离变了</div><div class="d">手机握持 25–35cm，距离缩短约一半以上。</div></div>
+  <div class="step"><div class="n">04 · 结果</div><div class="t">视角放大约 2.3 倍</div><div class="d">物理尺寸没变，但视网膜上的视角变大，主观就是"字很大"。</div></div>
+</div>
+<div class="calc">
+  按 em 高度估算：46sp ≈ 46/160 英寸 ≈ <b>7.3mm</b>。70cm 处视角 ≈ 0.60°，30cm 处 ≈ 1.39°，比值约 <b>2.3×</b>。同一份代码，参数本身没错；错在把"车机基准"当成了"通用基准"。
+</div>
+
+<h2>二、原则清单<span class="en">PRINCIPLES</span></h2>
+<p class="sec-note">按"尺寸与可读性 / 车机特有约束 / 稳定性与安全"分组，每条都对应项目里的真实代码。</p>
+<div class="grid">
+
+  <div class="pr"><div class="id">1</div><h3>字号基准由观看距离决定，不由屏宽决定</h3>
+    <p class="why">车机是"远距 + 大屏 +  glance（扫视）"，手机是"近距 + 小屏 + 专注阅读"。用 sp 锁定物理尺寸后，唯一需要重新标定的是观看距离。</p>
+    <div class="ev"><b>项目证据：</b><code>Ui.text()</code> 字号 19–46sp 全量写死；手机截图（1260×2590 / 520dpi）上 46sp 标题换行成两行且明显过大。<br><b>做法：</b>把字号常量抽成按设备形态分组的配置，车机档与手机档分开，不要共用一套基线。</div>
+  </div>
+
+  <div class="pr"><div class="id">2</div><h3>单位与缩放口径必须统一</h3>
+    <p class="why">两套缩放口径混用，是尺寸失控的温床：一处已乘 density，另一处又由系统按 sp 再乘一次。</p>
+    <div class="ev"><b>项目证据：</b><code>Ui.px()</code> = 数值 × <code>density × scale</code>；<code>Ui.text()</code> = 数值 × <code>scale</code>，再交给 <code>setTextSize</code> 按 sp 处理。两者口径不同。<br><b>做法：</b>尺寸常量统一声明单位（dp 还是 sp），集中在一个转换函数里处理 scale，禁止在调用点各自乘。</div>
+  </div>
+
+  <div class="pr"><div class="id">3</div><h3>缩放档位要覆盖"缩小"，不要只有放大</h3>
+    <p class="why">车机档偏大是合理的，但如果同一 APK 会在手机上运行，必须给用户缩小的余地。</p>
+    <div class="ev"><b>项目证据：</b><code>AppPreferences.scale()</code> 默认 1f，界面只提供 1 / 1.15 / 1.3 三档，全部 ≥ 1。<br><b>做法：</b>增加 0.85 / 0.9 档；或按设备形态设不同默认值（车机 1.0，手机 0.8）。</div>
+  </div>
+
+  <div class="pr"><div class="id">4</div><h3>触控目标按"颠簸 + 戴手套 + 扫视"标定</h3>
+    <p class="why">车内触控精度低于手指在手机上的精度，误触代价高（驾驶分心）。这一条项目做得对，应保持。</p>
+    <div class="ev"><b>项目证据：</b><code>Ui.button()</code> minHeight = 88dp，复选框 72dp，圆点 88dp，均高于 Android 48dp 基线。<br><b>做法：</b>车机主操作区不低于 60dp，常用操作 80–88dp；不要把手机端 44–48dp 的标准套过来。</div>
+  </div>
+
+  <div class="pr"><div class="id">5</div><h3>固定横屏，但把安全区当参数处理</h3>
+    <p class="why">车机物理横装，不需要跟随旋转；但状态栏、导航栏、厂商面板（如空调控制区）会吃掉可用高度。</p>
+    <div class="ev"><b>项目证据：</b><code>AndroidManifest</code> 用 <code>configChanges</code> 自行处理旋转；<code>DotService.bounds()</code> 读 status/navigation bar 高度，并对 <code>j6headunit</code> 额外预留 240dp 底部空调区。<br><b>做法：</b>按机型 hardcode 能救急，但应收敛成"设备配置表"，避免散落在代码各处。</div>
+  </div>
+
+  <div class="pr"><div class="id">6</div><h3>深色高对比主题是车机的默认解</h3>
+    <p class="why">夜间驾驶需要抑制眩光，白天强光下又要有足够对比。深色底 + 亮色强调是稳妥折中。</p>
+    <div class="ev"><b>项目证据：</b>背景 <code>#101820</code>、卡片 <code>#1b2935</code>、强调 <code>#80e0c5</code>，正文与次要文字分层。<br><b>做法：</b>保持对比度分层；强光可读性必须真机实测，不能只在室内靠截图判断。</div>
+  </div>
+
+  <div class="pr"><div class="id">7</div><h3>常驻能力要有自恢复链路</h3>
+    <p class="why">车机频繁断电重启、系统可能杀后台，用户期望"上车就能用"，不接受手动重新授权。</p>
+    <div class="ev"><b>项目证据：</b><code>BootReceiver</code> 监听 <code>BOOT_COMPLETED</code> + <code>MY_PACKAGE_REPLACED</code>；<code>DotService</code> 为前台服务并返回 <code>START_STICKY</code>；启动时双重校验（权限 + 开关），不满足就 <code>stopSelf()</code>。<br><b>做法：</b>自恢复与权限降级要成对设计，不要在失败时留下"看似在跑实则无效"的状态。</div>
+  </div>
+
+  <div class="pr"><div class="id">8</div><h3>系统级操作：只报事实、默认拒绝、失败回滚</h3>
+    <p class="why">车机常带系统级能力（ADB、属性、su），风险高于普通手机应用。权限边界必须清晰且可回退。</p>
+    <div class="ev"><b>项目证据：</b><code>AdbDiagnostics</code> 只读不改；<code>AdbSecurity</code> 在 <code>ro.adb.secure=0</code> 时默认拒绝，需显式勾选；<code>RemoteAdb.enable()</code> 失败时恢复原端口。<br><b>做法：</b>自检与操作分离，危险开关默认关闭，任何写操作都要有回滚路径。</div>
+  </div>
+
+  <div class="pr"><div class="id">9</div><h3>所有阻塞调用都要加超时</h3>
+    <p class="why"><code>su</code> 授权弹窗、属性服务无响应会无限挂起线程；车机上这类卡死更难被发现和恢复。</p>
+    <div class="ev"><b>项目证据：</b><code>AdbDiagnostics.command()</code> 3 秒超时；<code>RemoteAdb.Device</code> 系统命令 5 秒超时。<br><b>做法：</b>车机场景下任何等待外部响应的调用都必须有上限，并给出可读的超时提示。</div>
+  </div>
+
+  <div class="pr"><div class="id">10</div><h3>避免整棵 UI 重建</h3>
+    <p class="why">车机 SoC 通常弱于同期手机，全量重建会带来可见卡顿与闪烁。</p>
+    <div class="ev"><b>项目证据：</b><code>MainActivity.render()</code> 每次都 <code>setContentView()</code> 全量重建，自检完成回调里也调用它。<br><b>做法：</b>状态更新优先局部刷新（只改 TextView 文本 / 控件 enable），把整页重建留给页面切换。</div>
+  </div>
+
+  <div class="pr"><div class="id">11</div><h3>持久化要考虑突然断电</h3>
+    <p class="why">车机可能直接断 ACC 电源，<code>apply()</code> 的异步落盘存在丢失窗口。</p>
+    <div class="ev"><b>项目证据：</b><code>AppPreferences</code> 与 <code>DotService.snapToEdge()</code> 的位置保存均用 <code>apply()</code>。<br><b>做法：</b>位置、开关状态等关键配置改用 <code>commit()</code>；高频拖动可在停止时用 <code>commit()</code> 兜底。</div>
+  </div>
+
+  <div class="pr"><div class="id">12</div><h3>手机只能当"反面对照组"，不能当验收环境</h3>
+    <p class="why">观看距离、密度、厂商面板、权限策略都不同。手机跑通不等于车机跑通。</p>
+    <div class="ev"><b>项目证据：</b>手机（ALN-AL80 / Android 12 / 520dpi）能正常渲染，但字号观感失真；车机特有问题（底部空调区）只在真机暴露。<br><b>做法：</b>把手机当作布局与流程的冒烟测试，最终验收必须在目标车机上做。</div>
+  </div>
+
+</div>
+
+<h2>三、反方理由与取舍<span class="en">TRADE-OFFS</span></h2>
+<p class="sec-note">这些原则不是绝对的，以下是需要一起看的对立证据。</p>
+<div class="trade"><span class="for">"大字号"不是越大越好</span><b>反方：</b>字号过大会降低信息密度，一屏能看的内容变少，反而增加滚动与操作步骤。驾驶场景中"少操作"往往比"字更大"更安全。折中：主操作大字号，次要信息用小一档但提高对比度。</div>
+<div class="trade"><span class="for">按机型 hardcode 其实合理</span><b>反方：</b><code>j6headunit</code> 特判看起来不够优雅，但对单一车型交付的项目，它比抽象出一套设备配置表更快、更可验证。只有当适配车型超过 2–3 个时，配置表的收益才盖过成本。</div>
+<div class="trade"><span class="for">深色主题未必万能</span><b>反方：</b>阳光直射的车机屏，深色背景反光仍可能导致文字看不清，浅色高对比主题有时更优。而且部分车机夜间会整体降亮度，深色 UI 可能过暗。</div>
+<div class="trade"><span class="for">固定横屏牺牲了适配性</span><b>反方：</b>放弃旋转监听意味着平板、折叠屏、分屏场景体验变差。车机物理横装时这不是问题，但同一 APK 若分发到手机，就需要在手机端放开方向限制。</div>
+
+<h2>四、落地清单<span class="en">ACTION LIST</span></h2>
+<p class="sec-note">按优先级排序，可逐项勾选执行。</p>
+<div class="check">
+  <div><span class="box"></span><span>把字号与尺寸常量抽成按设备形态分组的配置，拆开车机档 / 手机档。<code>Ui.java</code></span></div>
+  <div><span class="box"></span><span>统一缩放口径：所有尺寸常量只在一处乘 density 与 scale。<code>Ui.px() / Ui.text()</code></span></div>
+  <div><span class="box"></span><span>给 <code>AppPreferences.scale()</code> 增加 0.85 / 0.9 缩小档，或按设备形态设不同默认值。</span></div>
+  <div><span class="box"></span><span>把 <code>j6headunit</code> 底部预留收敛为设备配置表。<code>DotService.bounds()</code></span></div>
+  <div><span class="box"></span><span>自检完成、状态变化时改为局部刷新，减少 <code>render()</code> 全量重建。<code>MainActivity</code></span></div>
+  <div><span class="box"></span><span>位置与开关状态改用 <code>commit()</code> 落盘。<code>DotService / AppPreferences</code></span></div>
+  <div><span class="box"></span><span>车机真机验收清单：强光可读性、颠簸触控、断电重启后自恢复、悬浮窗层级。</span></div>
+</div>
+
+<footer>
+资料来源：car-dot 项目源码（<code>app/src/main/java/dev/local/cardot/</code> 与 <code>AndroidManifest.xml</code>，读取于 2026-12-02）；真机对照为 j6headunit（Android 10）与 HUAWEI ALN-AL80（Android 12 / 520dpi）。<br>
+视角与物理字高为按 sp 定义（1sp 基准约 1/160 英寸）与自然观看距离所作的工程估算，非实测值；具体数值请以目标车机屏幕参数与实测为准。
+</footer>
+</div>
+</body>
+</html>

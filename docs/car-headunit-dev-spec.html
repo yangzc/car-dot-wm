@@ -1,0 +1,236 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>car-dot 开发规范 · 车机 Android 工程</title>
+<style>
+:root{
+  --bg:#0f171e; --card:#182631; --card2:#1e303d; --line:#2c4351;
+  --text:#edf5f6; --muted:#a9bfc9; --dim:#7e98a5;
+  --mint:#80e0c5; --amber:#f0c987; --red:#f09a94; --blue:#8fc4e8; --purple:#b9a6e8;
+}
+*{box-sizing:border-box;margin:0;padding:0}
+body{background:var(--bg);color:var(--text);font-family:-apple-system,BlinkMacSystemFont,"PingFang SC","Microsoft YaHei",sans-serif;line-height:1.65;-webkit-font-smoothing:antialiased}
+.wrap{max-width:1120px;margin:0 auto;padding:48px 40px 80px}
+header{border-bottom:1px solid var(--line);padding-bottom:30px;margin-bottom:32px}
+.eyebrow{color:var(--mint);font-size:13px;letter-spacing:2px;font-weight:600;margin-bottom:14px}
+h1{font-size:38px;line-height:1.25;letter-spacing:-.5px;margin-bottom:12px}
+.lede{color:var(--muted);font-size:16px;max-width:860px}
+.lede strong{color:var(--text);font-weight:600}
+.meta{margin-top:16px;color:var(--dim);font-size:12px}
+.split{display:grid;grid-template-columns:1fr 1fr;gap:14px;margin-bottom:8px}
+.split .cell{border:1px solid var(--line);border-radius:12px;padding:16px 20px;background:var(--card)}
+.split .cell.pri{border-top:3px solid var(--blue)}
+.split .cell.spec{border-top:3px solid var(--mint)}
+.split h3{font-size:15px;margin-bottom:6px}
+.split p{color:var(--muted);font-size:13px}
+h2{font-size:22px;margin:40px 0 6px;padding-left:14px;border-left:3px solid var(--mint)}
+h2 .en{color:var(--dim);font-size:12px;font-weight:400;margin-left:10px;letter-spacing:1px}
+.sec-note{color:var(--muted);font-size:13px;margin:0 0 18px 17px}
+.rule{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:18px 22px;margin-bottom:12px}
+.rule-head{display:flex;align-items:baseline;gap:12px;flex-wrap:wrap;margin-bottom:8px}
+.rule-num{font-family:ui-monospace,SFMono-Regular,Menlo,monospace;color:var(--mint);font-size:13px;font-weight:600}
+.rule-title{font-size:17px;font-weight:600;flex:1;min-width:200px}
+.tag{font-size:11px;padding:3px 9px;border-radius:20px;font-weight:600;letter-spacing:.5px}
+.tag.must{background:rgba(240,154,148,.15);color:var(--red);border:1px solid rgba(240,154,148,.35)}
+.tag.should{background:rgba(240,201,135,.15);color:var(--amber);border:1px solid rgba(240,201,135,.35)}
+.rule p{color:var(--muted);font-size:14px;margin-bottom:9px}
+.rule p strong{color:var(--text);font-weight:600}
+.how{background:var(--bg);border-left:2px solid var(--blue);border-radius:0 6px 6px 0;padding:9px 14px;font-size:13px;color:var(--muted)}
+.how b{color:var(--blue);font-weight:600}
+code{font-family:ui-monospace,SFMono-Regular,Menlo,monospace;color:var(--mint);font-size:12.5px}
+pre{background:var(--bg);border:1px solid var(--line);border-radius:8px;padding:12px 16px;overflow-x:auto;margin-top:10px;font-size:12.5px;line-height:1.7;color:var(--muted)}
+pre code{color:var(--muted)}
+pre .c{color:var(--mint)}
+table{width:100%;border-collapse:collapse;margin-top:16px;font-size:13px}
+th{text-align:left;color:var(--dim);font-weight:600;padding:10px 12px;border-bottom:1px solid var(--line);font-size:12px;letter-spacing:.5px}
+td{padding:11px 12px;border-bottom:1px solid var(--line);color:var(--muted);vertical-align:top}
+td strong{color:var(--text);font-weight:600}
+td code{font-size:12px}
+.gap{color:var(--amber);font-weight:600}
+.ok{color:var(--mint);font-weight:600}
+.check{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:8px 22px;margin-top:18px}
+.check div{display:flex;gap:14px;padding:11px 0;border-bottom:1px solid var(--line);font-size:13.5px;align-items:flex-start}
+.check div:last-child{border-bottom:0}
+.check .box{flex:0 0 17px;height:17px;border:1.5px solid var(--mint);border-radius:4px;margin-top:3px}
+.trade{background:var(--card);border:1px solid var(--line);border-left:3px solid var(--amber);border-radius:10px;padding:14px 20px;margin-bottom:11px;font-size:13.5px;color:var(--muted)}
+.trade b{color:var(--amber);font-weight:600}
+.trade .for{color:var(--text);font-weight:600;display:block;margin-bottom:3px}
+footer{margin-top:48px;padding-top:20px;border-top:1px solid var(--line);color:var(--dim);font-size:12px;line-height:1.8}
+@media(max-width:760px){.wrap{padding:28px 20px 60px}h1{font-size:28px}.split{grid-template-columns:1fr}table{font-size:12px}}
+</style>
+</head>
+<body>
+<div class="wrap">
+<header>
+  <div class="eyebrow">CAR-DOT · ENGINEERING SPECIFICATION</div>
+  <h1>car-dot 开发规范</h1>
+  <p class="lede">本规范是<strong>约束性</strong>的：每条都写明强制级别与检查方法。配套的《车机应用开发原则》解释"为什么"，本文档只规定"必须怎么做、怎么验收"。适用于包名 <code>dev.local.cardot</code> 的全部源码与构建配置。</p>
+  <p class="meta">基线读取日期：2026-12-02。配置事实来自 <code>app/build.gradle.kts</code>、<code>AndroidManifest.xml</code> 与 <code>app/src/main/java/dev/local/cardot/</code> 源码。级别定义：必须 = 不达标不得提交；应当 = 偏离需在提交说明中写明理由。</p>
+</header>
+
+<div class="split">
+  <div class="cell pri"><h3>开发原则 · 解释性</h3><p>回答"为什么车机字大""为什么固定横屏"。允许取舍，提供反方证据。供决策参考。</p></div>
+  <div class="cell spec"><h3>开发规范 · 约束性</h3><p>回答"尺寸必须怎么算""命令必须怎么调用"。带强制级别与可执行检查。供提交前自检与 Code Review。</p></div>
+</div>
+
+<h2>1. 版本与构建基线<span class="en">BASELINE</span></h2>
+<p class="sec-note">这组数字决定兼容性边界，改动影响面最大。</p>
+
+<div class="rule"><div class="rule-head"><span class="rule-num">§1.1</span><span class="rule-title">不得随意提升 targetSdk / minSdk</span><span class="tag must">必须</span></div>
+<p>当前基线：<code>minSdk = 23</code>（Android 6.0）、<code>targetSdk = 28</code>（Android 9）、<code>compileSdk = 35</code>、Java 8、AGP 8.7.3、Gradle Wrapper 8.13、JDK 17 或 21。<strong>targetSdk 28 是已知取舍</strong>：提升会连锁触发分区存储、通知权限、前台服务类型、悬浮窗行为等一系列改造，必须单独开任务并走完整车机回归。</p>
+<div class="how"><b>检查：</b>读 <code>app/build.gradle.kts</code> 的 <code>defaultConfig</code>；提交 diff 中若出现这两个字段，必须在提交说明注明原因与回归范围。</div></div>
+
+<div class="rule"><div class="rule-head"><span class="rule-num">§1.2</span><span class="rule-title">保留 ExpiredTargetSdkVersion 抑制项</span><span class="tag must">必须</span></div>
+<p><code>lint.disable += "ExpiredTargetSdkVersion"</code> 与当前 targetSdk 配套。删除该配置会导致 lint 报警，不代表兼容性问题已解决。</p>
+<div class="how"><b>检查：</b><code>grep ExpiredTargetSdkVersion app/build.gradle.kts</code> 应有输出。</div></div>
+
+<div class="rule"><div class="rule-head"><span class="rule-num">§1.3</span><span class="rule-title">版本递增与产物路径固定</span><span class="tag must">必须</span></div>
+<p>任何功能或修复改动都必须递增 <code>versionCode</code> 并同步 <code>versionName</code>；发布包必须通过 <code>./gradlew :app:exportApk</code> 导出，产物固定为 <code>build/car-dot-{versionName}.apk</code> 及同名 <code>.idsig</code>，供车机覆盖安装。禁止手工复制 release APK 充当交付物。</p>
+<div class="how"><b>检查：</b><code>./gradlew :app:exportApk</code> 成功；输出目录同时存在 APK 与 <code>.idsig</code>；版本号与本次提交一致。</div></div>
+
+<h2>2. 代码结构与职责边界<span class="en">STRUCTURE</span></h2>
+<p class="sec-note">边界清晰是车机项目可维护的前提；系统级调用只允许出现在一个包内。</p>
+
+<table>
+<thead><tr><th style="width:26%">类 / 包</th><th style="width:40%">唯一职责</th><th>禁止事项</th></tr></thead>
+<tbody>
+<tr><td><strong>MainActivity</strong></td><td>设置页 UI 构建与用户交互</td><td>不得直接执行系统命令；系统能力一律经 <code>adb</code> 包</td></tr>
+<tr><td><strong>DotService</strong></td><td>悬浮窗创建、拖动、吸附、菜单生命周期</td><td>不得承载业务判断；不得散落安全区计算</td></tr>
+<tr><td><strong>BootReceiver</strong></td><td>开机/重装后判断开关与权限并拉起服务</td><td>不得包含业务逻辑或 UI 操作</td></tr>
+<tr><td><strong>Ui</strong></td><td>纯绘制与尺寸换算工具，无状态</td><td>不得读写 SharedPreferences 以外的状态；不得发起业务动作</td></tr>
+<tr><td><strong>AppPreferences</strong></td><td>唯一 SharedPreferences 入口（文件名 <code>cardot</code>）</td><td>不得在其他类直接调用 <code>getSharedPreferences</code></td></tr>
+<tr><td><strong>AppCatalog</strong></td><td>应用列表读取与选择持久化</td><td>不得处理悬浮窗或系统属性</td></tr>
+<tr><td><strong>adb.*</strong></td><td>远程 ADB 的开启、认证检查、只读自检</td><td>不得引用 Activity / View；不得直接改 UI</td></tr>
+</tbody>
+</table>
+
+<div class="rule" style="margin-top:16px"><div class="rule-head"><span class="rule-num">§2.1</span><span class="rule-title">系统命令只允许出现在 adb 包</span><span class="tag must">必须</span></div>
+<p>新增 <code>ProcessBuilder</code> / <code>Runtime.exec</code> / <code>LocalSocket</code> 调用必须放在 <code>dev.local.cardot.adb</code> 包内，并由该包暴露语义化方法给 UI 层。这条边界保证系统提权点可被单点审计。</p>
+<div class="how"><b>检查：</b><code>grep -rn "ProcessBuilder\|Runtime.getRuntime\|LocalSocket" app/src/main/java --include=*.java</code> —— 结果路径必须全部位于 <code>/adb/</code> 下。</div></div>
+
+<h2>3. 命名规范<span class="en">NAMING</span></h2>
+<p class="sec-note">统一命名让车机弱环境下的日志排查更直接。</p>
+<div class="rule"><div class="rule-head"><span class="rule-num">§3.1</span><span class="rule-title">Java / 资源 / 线程命名</span><span class="tag must">必须</span></div>
+<p>类名 PascalCase，方法与非常量字段 camelCase，常量 UPPER_SNAKE_CASE，包名全小写。资源图标以 <code>ic_</code> 开头，字符串 snake_case。后台线程名统一以 <code>cardot-</code> 前缀，例如现有的 <code>cardot-enable-adb</code>、<code>cardot-diagnose-adb</code>、<code>cardot-diag-reader</code>。</p>
+<div class="how"><b>检查：</b><code>grep -rn 'new Thread' app/src/main/java</code> 逐个核对线程名前缀。</div></div>
+
+<h2>4. 尺寸、字号与颜色<span class="en">DIMENSIONS</span></h2>
+<p class="sec-note">这是车机适配最容易失控的一块，也是本规范最严格的部分。</p>
+
+<div class="rule"><div class="rule-head"><span class="rule-num">§4.1</span><span class="rule-title">尺寸与字号必须走统一入口</span><span class="tag must">必须</span></div>
+<p>所有间距、圆角、控件尺寸经 <code>Ui.px(c, v)</code>；所有文字经 <code>Ui.text(c, value, size, color, bold)</code>。禁止在调用点直接 <code>setTextSize(裸数字)</code> 或自行乘 density / scale。缩放系数只在 <code>AppPreferences.scale()</code> 一处读取。</p>
+<div class="how"><b>检查：</b><code>grep -rn "setTextSize\|setPadding\|getDisplayMetrics().density" app/src/main/java</code> 结果应仅为 <code>Ui.java</code> 及已登记豁免。<br><b>已知偏差：</b><code>MainActivity</code> 中复选框与开关直接调用 <code>setTextSize(21 * AppPreferences.scale(this))</code> 和 <code>setTextSize(27 * ...)</code>，绕过了 <code>Ui.text()</code>，应迁移。</div></div>
+
+<div class="rule"><div class="rule-head"><span class="rule-num">§4.2</span><span class="rule-title">字号基线表登记制</span><span class="tag must">必须</span></div>
+<p>新增字号必须先登记到下表并在车机与手机两端各看一遍。当前代码实际取值：</p>
+<table>
+<thead><tr><th style="width:30%">用途</th><th style="width:18%">字号（sp）</th><th>代码位置</th></tr></thead>
+<tbody>
+<tr><td><strong>页面标题</strong></td><td>46</td><td>MainActivity.heading()</td></tr>
+<tr><td><strong>卡片标题</strong></td><td>30–32</td><td>dashboard / adbPage / shortcut</td></tr>
+<tr><td><strong>正文</strong></td><td>20–24</td><td>各处说明文字</td></tr>
+<tr><td><strong>按钮</strong></td><td>27</td><td>Ui.button() / DotService 菜单</td></tr>
+<tr><td><strong>次要说明</strong></td><td>17–21</td><td>版本徽标、包名、提示语</td></tr>
+</tbody>
+</table>
+<p style="margin-top:12px"><code>scale</code> 当前档位为 1 / 1.15 / 1.3，默认 1f，全部 ≥ 1。<strong>新增缩小档（0.85 或 0.9）或按设备形态设不同默认值之前，禁止以"手机字大"为由就地调小单个字号</strong>——那会造成车机与手机参数分叉。</p></div>
+
+<div class="rule"><div class="rule-head"><span class="rule-num">§4.3</span><span class="rule-title">触控目标下限</span><span class="tag must">必须</span></div>
+<p>主操作控件高度不低于 60dp，高频操作维持现有 88dp；复选框等次级控件不低于 60dp（现状 72dp 合规）。禁止为省空间压缩到 Android 通用 48dp 以下。</p>
+<div class="how"><b>检查：</b><code>grep -rn "setMinHeight\|LayoutParams(.*px(this" app/src/main/java</code> 核对数值。</div></div>
+
+<div class="rule"><div class="rule-head"><span class="rule-num">§4.4</span><span class="rule-title">颜色单一来源</span><span class="tag should">应当</span></div>
+<p>主题色以 <code>Ui.java</code> 常量为准：<code>#101820</code> 背景、<code>#1b2935</code> 卡片、<code>#80e0c5</code> 强调。<code>styles.xml</code> 中同色值属主题声明所需，修改时必须同步两处，禁止只改其一。</p>
+<div class="how"><b>检查：</b><code>grep -rn "101820\|80E0C5\|80e0c5\|1b2935" app/src/main/</code> 核对一致性。</div></div>
+
+<h2>5. 车机适配<span class="en">HEAD UNIT</span></h2>
+<p class="sec-note">固定横屏与物理坐标是车机场景的硬约束。</p>
+
+<div class="rule"><div class="rule-head"><span class="rule-num">§5.1</span><span class="rule-title">固定横屏，自行处理配置变化</span><span class="tag must">必须</span></div>
+<p>保留 <code>AndroidManifest</code> 中 Activity 的 <code>configChanges="orientation|screenSize|keyboardHidden"</code> 与 <code>DotService.onConfigurationChanged()</code>，禁止让系统重建页面。旋转或分屏变化时必须重新计算悬浮窗边界。</p>
+<div class="how"><b>检查：</b>grep 配置声明；横竖屏切换后悬浮窗仍在可用区域内。</div></div>
+
+<div class="rule"><div class="rule-head"><span class="rule-num">§5.2</span><span class="rule-title">安全区与机型特判集中处理</span><span class="tag must">必须</span></div>
+<p>状态栏、导航栏与厂商面板高度统一由 <code>DotService.bounds()</code> 计算，其他类不得自行读取系统 inset。机型特判目前仅 <code>j6headunit</code> 一处（底部预留 <code>240 × density</code>）；当特判机型达到 3 个时，必须重构为设备配置表，禁止继续叠加 if-else。</p>
+<div class="how"><b>检查：</b><code>grep -rn "Build.DEVICE\|systemInset" app/src/main/java</code> 结果应只在 <code>DotService</code>。</div></div>
+
+<div class="rule"><div class="rule-head"><span class="rule-num">§5.3</span><span class="rule-title">悬浮窗坐标使用物理屏幕坐标</span><span class="tag must">必须</span></div>
+<p>位置保存与触摸换算基于 <code>getRealSize()</code> 得到的整屏坐标，禁止改用可用区域坐标。菜单宽度上限 <code>min(屏宽 - 48dp, 900dp)</code>，高度上限由 <code>maxPanel</code> 约束，不得溢出安全区。</p>
+<div class="how"><b>检查：</b>换一台不同分辨率车机后，悬浮点贴边位置与菜单居中正确。</div></div>
+
+<div class="rule"><div class="rule-head"><span class="rule-num">§5.4</span><span class="rule-title">双端验收</span><span class="tag must">必须</span></div>
+<p>每个 UI 改动必须在目标车机真机与手机各跑一遍。手机只作布局与流程冒烟，不能替代车机验收。验收项至少包含：强光可读性、颠簸触控、断电重启后自恢复、悬浮窗层级。</p>
+<div class="how"><b>检查：</b>提交说明注明两端验证结果；车机项未验证不得合并。</div></div>
+
+<h2>6. 稳定性与安全<span class="en">RELIABILITY</span></h2>
+<p class="sec-note">系统级能力必须有边界、有超时、有回滚。</p>
+
+<div class="rule"><div class="rule-head"><span class="rule-num">§6.1</span><span class="rule-title">阻塞调用必须有超时</span><span class="tag must">必须</span></div>
+<p>任何 <code>ProcessBuilder</code>、su 调用、socket 等待都必须设上限。现有基准：<code>AdbDiagnostics.command()</code> 3 秒，<code>RemoteAdb.Device</code> 系统命令 5 秒。新增调用沿用同一量级，禁止无限等待。</p>
+<div class="how"><b>检查：</b><code>grep -rn "waitFor\|exitValue\|readLine" app/src/main/java/dev/local/cardot/adb</code> 核对每处是否有超时或截止时间。</div></div>
+
+<div class="rule"><div class="rule-head"><span class="rule-num">§6.2</span><span class="rule-title">写操作必须可回滚</span><span class="tag must">必须</span></div>
+<p><code>RemoteAdb.enable()</code> 当前模式为：记录原端口 → 尝试写 5555 → 验证失败则恢复原值。新增任何系统属性或配置写入都必须遵循"先存原值、失败回滚、回滚失败显式报错"，禁止只写不退。</p>
+<div class="how"><b>检查：</b>Code Review 逐条核对写操作的 finally 分支。</div></div>
+
+<div class="rule"><div class="rule-head"><span class="rule-num">§6.3</span><span class="rule-title">危险操作默认拒绝，自检只读</span><span class="tag must">必须</span></div>
+<p><code>AdbSecurity</code> 在 <code>ro.adb.secure=0</code> 时默认拒绝，需用户显式勾选才允许无密钥认证；<code>AdbDiagnostics</code> 只允许读，不得引入任何写操作。任何新增的"降低安全等级"开关都必须默认关闭，并在界面标注风险。</p>
+<div class="how"><b>检查：</b>新增开关的默认值与界面文案；自检类 diff 中不得出现写属性或 start/stop 服务。</div></div>
+
+<div class="rule"><div class="rule-head"><span class="rule-num">§6.4</span><span class="rule-title">自恢复链路保持完整</span><span class="tag must">必须</span></div>
+<p>保留 <code>BootReceiver</code> 对 <code>BOOT_COMPLETED</code> 与 <code>MY_PACKAGE_REPLACED</code> 的监听，以及 <code>DotService</code> 的前台服务与 <code>START_STICKY</code>。启动时必须双重校验（悬浮窗权限 + 开关状态），不满足则 <code>stopSelf()</code> 并返回 <code>START_NOT_STICKY</code>，禁止留下"看似在跑实则无效"的状态。</p>
+<div class="how"><b>检查：</b>车机断电重启后，已开启的悬浮入口应自动恢复。</div></div>
+
+<div class="rule"><div class="rule-head"><span class="rule-num">§6.5</span><span class="rule-title">关键状态落盘方式</span><span class="tag should">应当</span></div>
+<p>悬浮点位置、启用开关、开机恢复等关键状态使用 <code>commit()</code> 同步落盘，避免车机直接断 ACC 时丢失；拖动过程中的高频中间态可继续用 <code>apply()</code>，但拖动结束时必须 <code>commit()</code> 兜底。现状位置保存用 <code>apply()</code>，属于已知偏差。</p>
+<div class="how"><b>检查：</b><code>grep -rn "\.apply()" app/src/main/java</code> 逐条判断是否为关键状态。</div></div>
+
+<h2>7. 性能<span class="en">PERFORMANCE</span></h2>
+<div class="rule"><div class="rule-head"><span class="rule-num">§7.1</span><span class="rule-title">状态更新优先局部刷新</span><span class="tag should">应当</span></div>
+<p>自检完成、按钮状态变化等局部更新只改对应 TextView 文本与控件 enable，禁止调用 <code>render()</code> 全量 <code>setContentView()</code>。整页重建仅允许发生在页面切换与配置变化。现状 <code>MainActivity.checkEnvironment()</code> 与 <code>startRemoteAdb()</code> 回调里调用 <code>render()</code>，属于已知偏差。</p>
+<div class="how"><b>检查：</b><code>grep -rn "render()" app/src/main/java/dev/local/cardot/MainActivity.java</code> 核对调用点是否都在页面切换路径。</div></div>
+
+<h2>8. 凭据与发布<span class="en">RELEASE</span></h2>
+<div class="rule"><div class="rule-head"><span class="rule-num">§8.1</span><span class="rule-title">凭据不入仓库</span><span class="tag must">必须</span></div>
+<p><code>keystore.properties</code>、<code>signing/</code>、<code>local.properties</code>、<code>legacy/adb/</code> 必须保持在 <code>.gitignore</code> 中。禁止把签名密码、密钥文件路径写进源码或文档。换开发机时单独迁移密钥，禁止为了"能编译"而新建签名替换原证书——那会导致车机无法覆盖安装。</p>
+<div class="how"><b>检查：</b><code>git status --short</code> 中不得出现上述路径；<code>git ls-files</code> 中不得存在这些文件。</div></div>
+
+<div class="rule"><div class="rule-head"><span class="rule-num">§8.2</span><span class="rule-title">提交前构建门禁</span><span class="tag must">必须</span></div>
+<p>提交前依次执行 <code>./gradlew :app:assembleDebug</code> 与 <code>./gradlew :app:exportApk</code>，两者均须成功。车机覆盖安装使用根目录 <code>build/car-dot-{versionName}.apk</code>。</p>
+<div class="how"><b>检查：</b>两条命令输出 BUILD SUCCESSFUL；APK 与 <code>.idsig</code> 同时存在。</div></div>
+
+<h2>9. 提交前自检清单<span class="en">CHECKLIST</span></h2>
+<p class="sec-note">逐条勾选，任一条不通过则不得提交。</p>
+<div class="check">
+  <div><span class="box"></span><span><code>versionCode</code> 已递增，<code>versionName</code> 同步更新</span></div>
+  <div><span class="box"></span><span><code>assembleDebug</code> 与 <code>exportApk</code> 均 BUILD SUCCESSFUL</span></div>
+  <div><span class="box"></span><span><code>minSdk</code> / <code>targetSdk</code> 未变；若变，提交说明已写明回归范围</span></div>
+  <div><span class="box"></span><span>新增尺寸都经 <code>Ui.px()</code>，新增文字都经 <code>Ui.text()</code>，无裸 <code>setTextSize</code></span></div>
+  <div><span class="box"></span><span>新增字号已登记基线表，车机与手机两端都看过</span></div>
+  <div><span class="box"></span><span>触控目标 ≥ 60dp，主操作 88dp</span></div>
+  <div><span class="box"></span><span><code>ProcessBuilder</code> / <code>LocalSocket</code> 仅出现在 <code>adb</code> 包内</span></div>
+  <div><span class="box"></span><span>新增阻塞调用有超时；新增写操作有回滚</span></div>
+  <div><span class="box"></span><span>新增安全开关默认关闭，界面已标注风险</span></div>
+  <div><span class="box"></span><span>自检类仍为只读，无写属性或服务控制</span></div>
+  <div><span class="box"></span><span>机型特判只在 <code>DotService.bounds()</code>；特判机型未超过 2 个</span></div>
+  <div><span class="box"></span><span>悬浮窗坐标仍基于 <code>getRealSize()</code>，断电重启自恢复已验证</span></div>
+  <div><span class="box"></span><span><code>git status</code> 无凭据文件；无运行产物混入仓库</span></div>
+  <div><span class="box"></span><span>提交说明注明车机真机验收结果</span></div>
+</div>
+
+<h2>10. 例外与反方<span class="en">EXCEPTIONS</span></h2>
+<p class="sec-note">规范的边界同样要写清楚。以下情形允许偏离，但需记录。</p>
+<div class="trade"><span class="for">targetSdk 28 可以保持不变</span><b>反方：</b>Google Play 对 targetSdk 有最低版本要求，长期停在主版本 28 意味着无法上架应用市场。但本项目是 sideload 到车机、不走 Play，因此该代价当前不成立。若未来改为市场分发，§1.1 必须重新评估。</div>
+<div class="trade"><span class="for">机型 hardcode 在单车型交付下合理</span><b>反方：</b><code>j6headunit</code> 特判看似不够优雅，但比抽象配置表更快、更容易在真机验证。§5.2 的"3 个机型阈值"就是这条权衡的落点：车型少时保持直接，车型多时再抽象。</div>
+<div class="trade"><span class="for">全量 render() 不是绝对禁止</span><b>反方：</b>当前页面结构简单，<code>render()</code> 全量重建的实测代价未知；在车机 SoC 上是否真卡顿需要 profiler 数据。§7.1 定为"应当"而非"必须"，就是给性能实测留空间。</div>
+<div class="trade"><span class="for">apply() 未必一定会丢数据</span><b>反方：</b>SharedPreferences 的 <code>apply()</code> 会在进程结束前落盘，正常关机不会丢。只有直接断 ACC 这种非正常结束才有窗口。§6.5 定为"应当"，可依据该车机实际断电方式调整。</div>
+
+<footer>
+规范基线：car-dot 源码与构建配置，读取于 2026-12-02。<br>
+文中"已知偏差"为源码事实对照本规范的结果，未对其成因作推断；是否整改由维护者决定。原则性背景见同目录 <code>car-headunit-dev-principles.html</code>。
+</footer>
+</div>
+</body>
+</html>
